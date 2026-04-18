@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Language Institute Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:sans-serif;background:#f5f5f3;color:#111;font-size:14px}
+.app{max-width:1100px;margin:0 auto;padding:1rem}
+h1{font-size:22px;font-weight:500;margin-bottom:4px}
+.sub{font-size:13px;color:#666;margin-bottom:1.2rem}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #ddd;margin-bottom:1.2rem}
+.tab{padding:8px 14px;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;font-size:13px;color:#666;margin-bottom:-1px}
+.tab.active{color:#111;border-bottom-color:#7F77DD;font-weight:500}
+.page{display:none}.page.active{display:block}
+.card{background:#fff;border:1px solid #e0e0e0;border-radius:12px;padding:1.2rem;margin-bottom:1rem}
+.card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:1rem}
+.card-title{font-size:15px;font-weight:500}
+label{display:block;font-size:12px;color:#666;margin-bottom:3px}
+input,select,textarea{width:100%;padding:7px 10px;border:1px solid #ccc;border-radius:8px;font-size:13px;background:#fff;color:#111}
+input:focus,select:focus{outline:none;border-color:#7F77DD}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:1rem}
+.btn{padding:7px 14px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#111;font-size:13px;cursor:pointer}
+.btn:hover{background:#f0f0f0}
+.btn-primary{background:#7F77DD;color:#fff;border-color:#7F77DD}
+.btn-primary:hover{background:#534AB7}
+.btn-danger{background:#FCEBEB;color:#A32D2D;border-color:#F09595;font-weight:500}
+.btn-danger:hover{background:#f7c1c1}
+.btn-sm{padding:4px 12px;font-size:12px}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 10px;font-size:12px;color:#666;font-weight:500;border-bottom:1px solid #e0e0e0}
+td{padding:8px 10px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.empty{text-align:center;padding:2rem;color:#999;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:1.2rem}
+.stat{background:#f5f5f3;border-radius:8px;padding:1rem;text-align:center}
+.stat-n{font-size:26px;font-weight:500}
+.stat-l{font-size:11px;color:#666;margin-top:2px}
+/* Attendance */
+.att-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f0f0f0}
+.att-row:last-child{border-bottom:none}
+.att-btns{display:flex;gap:6px}
+.att-btn{padding:5px 14px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid #ccc;background:#fff;color:#666;font-weight:500}
+.att-btn.sel-P{background:#EAF3DE;color:#3B6D11;border-color:#C0DD97}
+.att-btn.sel-A{background:#FCEBEB;color:#A32D2D;border-color:#F09595}
+.att-btn.sel-L{background:#FAEEDA;color:#854F0B;border-color:#FAC775}
+.prog{background:#e8e8e8;border-radius:20px;height:6px;overflow:hidden;margin-top:3px}
+.prog-fill{height:100%;border-radius:20px;background:#7F77DD}
+/* Modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;justify-content:center;align-items:center}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:1.5rem;width:92%;max-width:440px;max-height:90vh;overflow-y:auto;border:1px solid #e0e0e0}
+.modal-title{font-size:15px;font-weight:500;margin-bottom:1rem}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:1rem}
+@media print{.tabs,.btn,.btn-row,.overlay{display:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Language Institute Manager</h1>
+  <p class="sub">Timetable · Students · Batches · Attendance · Share</p>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="timetable">Timetable</button>
+    <button class="tab" data-tab="students">Students</button>
+    <button class="tab" data-tab="batches">Batches</button>
+    <button class="tab" data-tab="attendance">Attendance</button>
+    <button class="tab" data-tab="share">Share / Print</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page active">
+    <div class="stats">
+      <div class="stat"><div class="stat-n" id="s-students">0</div><div class="stat-l">Students</div></div>
+      <div class="stat"><div class="stat-n" id="s-batches">0</div><div class="stat-l">Batches</div></div>
+      <div class="stat"><div class="stat-n" id="s-slots">0</div><div class="stat-l">Timetable Slots</div></div>
+      <div class="stat"><div class="stat-n" id="s-att">0</div><div class="stat-l">Attendance Records</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Batch Overview</div></div>
+      <div id="db-batches"><div class="empty">No batches yet.</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Recent Students</div></div>
+      <div id="db-students"><div class="empty">No students yet.</div></div>
+    </div>
+  </div>
+
+  <!-- TIMETABLE -->
+  <div id="page-timetable" class="page">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Weekly Timetable</div>
+        <div class="btn-row">
+          <select id="tt-batch-filter" style="width:auto"><option value="">All Batches</option></select>
+          <select id="tt-day-filter" style="width:auto">
+            <option value="">All Days</option>
+            <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+            <option>Thursday</option><option>Friday</option><option>Saturday</option>
+          </select>
+          <button class="btn btn-primary" id="btn-add-slot">+ Add Slot</button>
+          <button class="btn btn-danger" id="btn-clear-tt">Clear All</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>#</th><th>Day</th><th>Time</th><th>Subject</th><th>Batch</th><th>Teacher</th><th>Room</th><th>Notes</th><th>Action</th></tr></thead>
+          <tbody id="tt-body"></tbody>
+        </table>
+      </div>
+      <div id="tt-empty" class="empty" style="display:none">No slots yet. Click "+ Add Slot" to begin.</div>
+    </div>
+  </div>
+
+  <!-- STUDENTS -->
+  <div id="page-students" class="page">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Student List</div>
+        <div class="btn-row">
+          <input type="text" id="student-search" placeholder="Search..." style="width:160px">
+          <button class="btn btn-primary" id="btn-add-student">+ Add Student</button>
+          <button class="btn btn-danger" id="btn-del-all-students">Delete All</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>#</th><th>Name</th><th>Language</th><th>Batch</th><th>Teacher</th><th>Contact</th><th>Enrolled</th><th>Fee</th><th>Action</th></tr></thead>
+          <tbody id="st-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BATCHES -->
+  <div id="page-batches" class="page">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:1rem">Add New Batch</div>
+      <div class="fg">
+        <div><label>Batch Name</label><input id="b-name" placeholder="e.g. Morning English A"></div>
+        <div><label>Language</label><input id="b-lang" placeholder="e.g. English"></div>
+        <div><label>Teacher</label><input id="b-teacher" placeholder="Teacher name"></div>
+        <div><label>Timing</label><input id="b-timing" placeholder="e.g. 8:00–9:00 AM"></div>
+        <div><label>Max Strength</label><input id="b-max" type="number" placeholder="20"></div>
+        <div><label>Fee (₹)</label><input id="b-fee" type="number" placeholder="2000"></div>
+      </div>
+      <button class="btn btn-primary" id="btn-save-batch">+ Add Batch</button>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">All Batches</div>
+        <button class="btn btn-danger" id="btn-del-all-batches">Delete All Batches</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>#</th><th>Batch Name</th><th>Language</th><th>Teacher</th><th>Timing</th><th>Max</th><th>Fee</th><th>Students</th><th>Action</th></tr></thead>
+          <tbody id="b-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATTENDANCE -->
+  <div id="page-attendance" class="page">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:1rem">Mark Attendance</div>
+      <div class="fg" style="margin-bottom:1rem">
+        <div><label>Select Batch</label><select id="att-batch"><option value="">-- Select Batch --</option></select></div>
+        <div><label>Date</label><input type="date" id="att-date"></div>
+      </div>
+      <div id="att-form"><div class="empty">Select a batch and date to mark attendance.</div></div>
+      <div id="att-actions" style="display:none;margin-top:1rem">
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btn-save-att">Save Attendance</button>
+          <button class="btn" id="btn-mark-all-p">Mark All Present</button>
+          <button class="btn" id="btn-mark-all-a">Mark All Absent</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Attendance Summary</div>
+        <div class="btn-row">
+          <select id="att-sum-batch" style="width:auto"><option value="">All Batches</option></select>
+          <select id="att-sum-month" style="width:auto">
+            <option value="">All Months</option>
+            <option value="-01-">January</option><option value="-02-">February</option>
+            <option value="-03-">March</option><option value="-04-">April</option>
+            <option value="-05-">May</option><option value="-06-">June</option>
+            <option value="-07-">July</option><option value="-08-">August</option>
+            <option value="-09-">September</option><option value="-10-">October</option>
+            <option value="-11-">November</option><option value="-12-">December</option>
+          </select>
+          <button class="btn" id="btn-export-att-csv">Export CSV</button>
+        </div>
+      </div>
+      <div id="att-summary"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Attendance History</div>
+        <button class="btn btn-danger" id="btn-del-all-att">Delete All Records</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Date</th><th>Batch</th><th>Present</th><th>Absent</th><th>Late</th><th>Action</th></tr></thead>
+          <tbody id="att-hist-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARE -->
+  <div id="page-share" class="page">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:1rem">Share & Export</div>
+      <div class="btn-row" style="margin-bottom:1rem">
+        <button class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+        <button class="btn" id="btn-copy-backup">Copy Backup Code</button>
+        <button class="btn" id="btn-export-students">Export Students CSV</button>
+        <button class="btn" id="btn-export-att">Export Attendance CSV</button>
+        <button class="btn" id="btn-import">Import Backup</button>
+      </div>
+      <div style="background:#f5f5f3;border-radius:8px;padding:1rem;font-size:12px">
+        <strong>Backup / Share:</strong> Copy this code and send it to anyone. They paste it using "Import Backup".
+        <input id="share-code" readonly onclick="this.select()" style="margin-top:8px;font-family:monospace;font-size:11px">
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:1rem">Print Preview</div>
+      <div id="print-tt"></div>
+      <div style="margin-top:1.5rem"><div class="card-title" style="margin-bottom:.5rem">Student List</div><div id="print-st"></div></div>
+      <div style="margin-top:1.5rem"><div class="card-title" style="margin-bottom:.5rem">Attendance Records</div><div id="print-att"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLOT MODAL -->
+<div class="overlay" id="modal-slot">
+  <div class="modal">
+    <div class="modal-title" id="slot-modal-title">Add Timetable Slot</div>
+    <div class="fg">
+      <div><label>Day</label>
+        <select id="s-day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option></select>
+      </div>
+      <div><label>Time</label><select id="s-time"></select></div>
+      <div><label>Subject / Language</label><input id="s-subject" placeholder="e.g. English Grammar"></div>
+      <div><label>Batch</label><select id="s-batch"><option value="">-- Select --</option></select></div>
+      <div><label>Teacher</label><input id="s-teacher" placeholder="Teacher name"></div>
+      <div><label>Room</label><input id="s-room" placeholder="Room no."></div>
+    </div>
+    <div><label>Notes</label><input id="s-notes" placeholder="Optional"></div>
+    <div class="modal-foot">
+      <button class="btn" id="slot-cancel">Cancel</button>
+      <button class="btn btn-danger btn-sm" id="slot-delete" style="display:none">Delete Slot</button>
+      <button class="btn btn-primary" id="slot-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- STUDENT MODAL -->
+<div class="overlay" id="modal-student">
+  <div class="modal">
+    <div class="modal-title" id="student-modal-title">Add Student</div>
+    <div class="fg">
+      <div><label>Full Name</label><input id="st-name" placeholder="Student name"></div>
+      <div><label>Language</label><input id="st-lang" placeholder="e.g. French"></div>
+      <div><label>Batch</label><select id="st-batch"><option value="">-- Select --</option></select></div>
+      <div><label>Teacher</label><input id="st-teacher" placeholder="Teacher name"></div>
+      <div><label>Contact</label><input id="st-contact" placeholder="Phone / Email"></div>
+      <div><label>Enrollment Date</label><input id="st-date" type="date"></div>
+      <div><label>Fee Status</label><select id="st-fee"><option>Paid</option><option>Pending</option><option>Partial</option></select></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="student-cancel">Cancel</button>
+      <button class="btn btn-primary" id="student-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const TIMES = ['7:00 AM','8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','7:00 PM'];
+const DAY_IDX = {Monday:0,Tuesday:1,Wednesday:2,Thursday:3,Friday:4,Saturday:5};
+const COLORS = [
+  {bg:'#EEEDFE',tc:'#3C3489'},{bg:'#E1F5EE',tc:'#085041'},
+  {bg:'#FAEEDA',tc:'#633806'},{bg:'#FBEAF0',tc:'#72243E'},
+  {bg:'#E6F1FB',tc:'#0C447C'},{bg:'#EAF3DE',tc:'#27500A'},
+  {bg:'#FAECE7',tc:'#712B13'},{bg:'#FCEBEB',tc:'#791F1F'}
+];
+
+let DB = { batches:[], students:[], slots:[], attendance:{} };
+
+function saveDB(){try{localStorage.setItem('li3',JSON.stringify(DB));}catch(e){}}
+function loadDB(){try{const d=localStorage.getItem('li3');if(d)DB=JSON.parse(d);}catch(e){}}
+loadDB();
+
+function color(batchName){
+  const i = DB.batches.findIndex(b=>b.name===batchName);
+  return i>=0 ? COLORS[i % COLORS.length] : {bg:'#f0f0f0',tc:'#555'};
+}
+
+// ── Tabs ─────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    document.getElementById('page-'+tab).classList.add('active');
+    if(tab==='dashboard') renderDashboard();
+    if(tab==='timetable') renderTimetable();
+    if(tab==='students') renderStudents();
+    if(tab==='batches') renderBatches();
+    if(tab==='attendance') initAttendance();
+    if(tab==='share') renderShare();
+  });
+});
+
+// ── Dashboard ─────────────────────────────────────────
+function renderDashboard(){
+  document.getElementById('s-students').textContent = DB.students.length;
+  document.getElementById('s-batches').textContent = DB.batches.length;
+  document.getElementById('s-slots').textContent = DB.slots.length;
+  document.getElementById('s-att').textContent = Object.keys(DB.attendance).length;
+
+  const bEl = document.getElementById('db-batches');
+  if(!DB.batches.length){ bEl.innerHTML='<div class="empty">No batches yet.</div>'; }
+  else {
+    bEl.innerHTML = `<table><thead><tr><th>Batch</th><th>Language</th><th>Teacher</th><th>Timing</th><th>Students</th><th>Fee</th></tr></thead><tbody>${
+      DB.batches.map(b=>{
+        const c=color(b.name), cnt=DB.students.filter(s=>s.batch===b.name).length;
+        return `<tr><td><span class="badge" style="background:${c.bg};color:${c.tc}">${b.name}</span></td><td>${b.lang||'-'}</td><td>${b.teacher||'-'}</td><td>${b.timing||'-'}</td><td>${cnt}/${b.max||'?'}</td><td>${b.fee?'₹'+b.fee:'-'}</td></tr>`;
+      }).join('')
+    }</tbody></table>`;
+  }
+
+  const sEl = document.getElementById('db-students');
+  if(!DB.students.length){ sEl.innerHTML='<div class="empty">No students yet.</div>'; }
+  else {
+    const recent = [...DB.students].reverse().slice(0,5);
+    sEl.innerHTML = `<table><thead><tr><th>Name</th><th>Language</th><th>Batch</th><th>Contact</th><th>Fee</th></tr></thead><tbody>${
+      recent.map(s=>{
+        const c=color(s.batch);
+        const fc = s.fee==='Paid'?['#EAF3DE','#3B6D11']:s.fee==='Pending'?['#FCEBEB','#A32D2D']:['#FAEEDA','#854F0B'];
+        return `<tr><td>${s.name}</td><td>${s.lang||'-'}</td><td><span class="badge" style="background:${c.bg};color:${c.tc}">${s.batch||'-'}</span></td><td>${s.contact||'-'}</td><td><span class="badge" style="background:${fc[0]};color:${fc[1]}">${s.fee||'-'}</span></td></tr>`;
+      }).join('')
+    }</tbody></table>`;
+  }
+}
+
+// ── Timetable ─────────────────────────────────────────
+document.getElementById('tt-batch-filter').addEventListener('change', renderTimetable);
+document.getElementById('tt-day-filter').addEventListener('change', renderTimetable);
+document.getElementById('btn-add-slot').addEventListener('click', ()=>openSlotModal(null,null));
+document.getElementById('btn-clear-tt').addEventListener('click', ()=>{
+  if(confirm('Clear ALL timetable slots?')){ DB.slots=[]; saveDB(); renderTimetable(); }
+});
+
+function renderTimetable(){
+  const bf = document.getElementById('tt-batch-filter').value;
+  const df = document.getElementById('tt-day-filter').value;
+  let slots = DB.slots.filter(s=>(!bf||s.batch===bf)&&(!df||s.day===df));
+  slots.sort((a,b)=>(DAY_IDX[a.day]-DAY_IDX[b.day])||TIMES.indexOf(a.time)-TIMES.indexOf(b.time));
+  const tbody = document.getElementById('tt-body');
+  const empty = document.getElementById('tt-empty');
+  if(!slots.length){ tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = slots.map((s,i)=>{
+    const c = color(s.batch);
+    return `<tr>
+      <td style="color:#999">${i+1}</td>
+      <td><strong>${s.day}</strong></td>
+      <td><span style="background:#f0f0f0;padding:2px 8px;border-radius:20px;font-size:12px">${s.time}</span></td>
+      <td><strong>${s.subject||'-'}</strong></td>
+      <td>${s.batch?`<span class="badge" style="background:${c.bg};color:${c.tc}">${s.batch}</span>`:'-'}</td>
+      <td>${s.teacher||'-'}</td>
+      <td>${s.room||'-'}</td>
+      <td style="color:#999;font-size:12px">${s.notes||'-'}</td>
+      <td>
+        <div class="btn-row">
+          <button class="btn btn-sm" data-action="edit-slot" data-day="${s.day}" data-time="${s.time}">Edit</button>
+          <button class="btn btn-sm btn-danger" data-action="del-slot" data-day="${s.day}" data-time="${s.time}">Delete</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// Slot Modal
+let _slotEdit = null;
+function openSlotModal(day, time){
+  const existing = (day&&time) ? DB.slots.find(s=>s.day===day&&s.time===time) : null;
+  _slotEdit = existing ? {day,time} : null;
+  document.getElementById('slot-modal-title').textContent = existing ? 'Edit Slot' : 'Add Slot';
+  document.getElementById('slot-delete').style.display = existing ? 'inline-block' : 'none';
+  const timeEl = document.getElementById('s-time');
+  timeEl.innerHTML = TIMES.map(t=>`<option>${t}</option>`).join('');
+  const batchEl = document.getElementById('s-batch');
+  batchEl.innerHTML = '<option value="">-- Select --</option>'+DB.batches.map(b=>`<option>${b.name}</option>`).join('');
+  document.getElementById('s-day').value = day||'Monday';
+  if(time) timeEl.value = time;
+  document.getElementById('s-subject').value = existing?.subject||'';
+  document.getElementById('s-batch').value = existing?.batch||'';
+  document.getElementById('s-teacher').value = existing?.teacher||'';
+  document.getElementById('s-room').value = existing?.room||'';
+  document.getElementById('s-notes').value = existing?.notes||'';
+  document.getElementById('modal-slot').classList.add('open');
+}
+document.getElementById('slot-cancel').addEventListener('click', ()=>document.getElementById('modal-slot').classList.remove('open'));
+document.getElementById('slot-save').addEventListener('click', ()=>{
+  const day=document.getElementById('s-day').value;
+  const time=document.getElementById('s-time').value;
+  DB.slots = DB.slots.filter(s=>!(s.day===day&&s.time===time));
+  DB.slots.push({day,time,subject:document.getElementById('s-subject').value,batch:document.getElementById('s-batch').value,teacher:document.getElementById('s-teacher').value,room:document.getElementById('s-room').value,notes:document.getElementById('s-notes').value});
+  saveDB(); document.getElementById('modal-slot').classList.remove('open'); renderTimetable();
+});
+document.getElementById('slot-delete').addEventListener('click', ()=>{
+  if(!_slotEdit) return;
+  if(confirm('Delete this slot?')){
+    DB.slots = DB.slots.filter(s=>!(s.day===_slotEdit.day&&s.time===_slotEdit.time));
+    saveDB(); document.getElementById('modal-slot').classList.remove('open'); renderTimetable();
+  }
+});
+
+// ── Students ──────────────────────────────────────────
+document.getElementById('student-search').addEventListener('input', renderStudents);
+document.getElementById('btn-add-student').addEventListener('click', ()=>openStudentModal(-1));
+document.getElementById('btn-del-all-students').addEventListener('click', ()=>{
+  if(confirm('Delete ALL students? This cannot be undone.')){ DB.students=[]; saveDB(); renderStudents(); }
+});
+
+let _studentEdit = -1;
+function openStudentModal(idx){
+  _studentEdit = idx;
+  const s = idx>=0 ? DB.students[idx] : null;
+  document.getElementById('student-modal-title').textContent = s ? 'Edit Student' : 'Add Student';
+  const bEl = document.getElementById('st-batch');
+  bEl.innerHTML = '<option value="">-- Select --</option>'+DB.batches.map(b=>`<option>${b.name}</option>`).join('');
+  document.getElementById('st-name').value = s?.name||'';
+  document.getElementById('st-lang').value = s?.lang||'';
+  document.getElementById('st-batch').value = s?.batch||'';
+  document.getElementById('st-teacher').value = s?.teacher||'';
+  document.getElementById('st-contact').value = s?.contact||'';
+  document.getElementById('st-date').value = s?.date||'';
+  document.getElementById('st-fee').value = s?.fee||'Paid';
+  document.getElementById('modal-student').classList.add('open');
+}
+document.getElementById('student-cancel').addEventListener('click', ()=>document.getElementById('modal-student').classList.remove('open'));
+document.getElementById('student-save').addEventListener('click', ()=>{
+  const name = document.getElementById('st-name').value.trim();
+  if(!name){ alert('Please enter student name.'); return; }
+  const s = {name, lang:document.getElementById('st-lang').value, batch:document.getElementById('st-batch').value, teacher:document.getElementById('st-teacher').value, contact:document.getElementById('st-contact').value, date:document.getElementById('st-date').value, fee:document.getElementById('st-fee').value};
+  if(_studentEdit>=0) DB.students[_studentEdit]=s; else DB.students.push(s);
+  saveDB(); document.getElementById('modal-student').classList.remove('open'); renderStudents();
+});
+
+function renderStudents(){
+  const q = (document.getElementById('student-search').value||'').toLowerCase();
+  const list = DB.students.map((s,i)=>({s,i})).filter(({s})=>!q||s.name.toLowerCase().includes(q)||(s.lang||'').toLowerCase().includes(q)||(s.batch||'').toLowerCase().includes(q));
+  const tbody = document.getElementById('st-body');
+  if(!list.length){ tbody.innerHTML=`<tr><td colspan="9"><div class="empty">No students found.</div></td></tr>`; return; }
+  tbody.innerHTML = list.map(({s,i},n)=>{
+    const c=color(s.batch);
+    const fc=s.fee==='Paid'?['#EAF3DE','#3B6D11']:s.fee==='Pending'?['#FCEBEB','#A32D2D']:['#FAEEDA','#854F0B'];
+    return `<tr>
+      <td style="color:#999">${n+1}</td>
+      <td><strong>${s.name}</strong></td>
+      <td>${s.lang||'-'}</td>
+      <td><span class="badge" style="background:${c.bg};color:${c.tc}">${s.batch||'-'}</span></td>
+      <td>${s.teacher||'-'}</td>
+      <td>${s.contact||'-'}</td>
+      <td>${s.date||'-'}</td>
+      <td><span class="badge" style="background:${fc[0]};color:${fc[1]}">${s.fee||'-'}</span></td>
+      <td>
+        <div class="btn-row">
+          <button class="btn btn-sm" data-action="edit-student" data-idx="${i}">Edit</button>
+          <button class="btn btn-sm btn-danger" data-action="del-student" data-idx="${i}">Delete</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Batches ───────────────────────────────────────────
+document.getElementById('btn-save-batch').addEventListener('click', ()=>{
+  const name = document.getElementById('b-name').value.trim();
+  if(!name){ alert('Please enter a batch name.'); return; }
+  DB.batches.push({name, lang:document.getElementById('b-lang').value, teacher:document.getElementById('b-teacher').value, timing:document.getElementById('b-timing').value, max:document.getElementById('b-max').value, fee:document.getElementById('b-fee').value});
+  saveDB();
+  ['b-name','b-lang','b-teacher','b-timing','b-max','b-fee'].forEach(id=>document.getElementById(id).value='');
+  renderBatches();
+});
+document.getElementById('btn-del-all-batches').addEventListener('click', ()=>{
+  if(confirm('Delete ALL batches? This cannot be undone.')){ DB.batches=[]; saveDB(); renderBatches(); }
+});
+
+function renderBatches(){
+  const tbody = document.getElementById('b-body');
+  if(!DB.batches.length){ tbody.innerHTML=`<tr><td colspan="9"><div class="empty">No batches yet.</div></td></tr>`; return; }
+  tbody.innerHTML = DB.batches.map((b,i)=>{
+    const c=color(b.name), cnt=DB.students.filter(s=>s.batch===b.name).length;
+    return `<tr>
+      <td style="color:#999">${i+1}</td>
+      <td><span class="badge" style="background:${c.bg};color:${c.tc}">${b.name}</span></td>
+      <td>${b.lang||'-'}</td><td>${b.teacher||'-'}</td><td>${b.timing||'-'}</td>
+      <td>${b.max||'-'}</td><td>${b.fee?'₹'+b.fee:'-'}</td><td>${cnt}</td>
+      <td><button class="btn btn-sm btn-danger" data-action="del-batch" data-idx="${i}">Delete</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Attendance ────────────────────────────────────────
+function initAttendance(){
+  const bEl = document.getElementById('att-batch');
+  bEl.innerHTML = '<option value="">-- Select Batch --</option>'+DB.batches.map(b=>`<option>${b.name}</option>`).join('');
+  const sbEl = document.getElementById('att-sum-batch');
+  sbEl.innerHTML = '<option value="">All Batches</option>'+DB.batches.map(b=>`<option>${b.name}</option>`).join('');
+  document.getElementById('att-date').value = document.getElementById('att-date').value || new Date().toISOString().slice(0,10);
+  renderAttForm();
+  renderAttSummary();
+  renderAttHistory();
+}
+document.getElementById('att-batch').addEventListener('change', renderAttForm);
+document.getElementById('att-date').addEventListener('change', renderAttForm);
+document.getElementById('att-sum-batch').addEventListener('change', renderAttSummary);
+document.getElementById('att-sum-month').addEventListener('change', renderAttSummary);
+document.getElementById('btn-mark-all-p').addEventListener('click', ()=>markAll('P'));
+document.getElementById('btn-mark-all-a').addEventListener('click', ()=>markAll('A'));
+document.getElementById('btn-save-att').addEventListener('click', ()=>{
+  saveDB(); renderAttHistory(); renderAttSummary();
+  const btn = document.getElementById('btn-save-att');
+  btn.textContent='Saved!'; setTimeout(()=>btn.textContent='Save Attendance',1500);
+});
+document.getElementById('btn-del-all-att').addEventListener('click', ()=>{
+  if(confirm('Delete ALL attendance records?')){ DB.attendance={}; saveDB(); renderAttHistory(); renderAttSummary(); }
+});
+document.getElementById('btn-export-att-csv').addEventListener('click', exportAttCSV);
+
+function attKey(batch,date){ return batch+'||'+date; }
+
+function renderAttForm(){
+  const batch = document.getElementById('att-batch').value;
+  const date = document.getElementById('att-date').value;
+  const form = document.getElementById('att-form');
+  const actions = document.getElementById('att-actions');
+  if(!batch||!date){ form.innerHTML='<div class="empty">Select a batch and date.</div>'; actions.style.display='none'; return; }
+  const students = DB.students.filter(s=>s.batch===batch);
+  if(!students.length){ form.innerHTML='<div class="empty">No students in this batch.</div>'; actions.style.display='none'; return; }
+  const key = attKey(batch,date);
+  if(!DB.attendance[key]) DB.attendance[key]={};
+  const rec = DB.attendance[key];
+  form.innerHTML = students.map(s=>{
+    const st = rec[s.name]||'';
+    return `<div class="att-row">
+      <span>${s.name}</span>
+      <div class="att-btns">
+        <button class="att-btn ${st==='P'?'sel-P':''}" data-att-name="${s.name}" data-att-status="P" data-att-batch="${batch}" data-att-date="${date}">Present</button>
+        <button class="att-btn ${st==='A'?'sel-A':''}" data-att-name="${s.name}" data-att-status="A" data-att-batch="${batch}" data-att-date="${date}">Absent</button>
+        <button class="att-btn ${st==='L'?'sel-L':''}" data-att-name="${s.name}" data-att-status="L" data-att-batch="${batch}" data-att-date="${date}">Late</button>
+      </div>
+    </div>`;
+  }).join('');
+  actions.style.display='block';
+}
+
+function markAll(status){
+  const batch = document.getElementById('att-batch').value;
+  const date = document.getElementById('att-date').value;
+  if(!batch||!date) return;
+  const key = attKey(batch,date);
+  if(!DB.attendance[key]) DB.attendance[key]={};
+  DB.students.filter(s=>s.batch===batch).forEach(s=>{ DB.attendance[key][s.name]=status; });
+  renderAttForm();
+}
+
+function renderAttSummary(){
+  const bf = document.getElementById('att-sum-batch')?.value||'';
+  const mf = document.getElementById('att-sum-month')?.value||'';
+  const students = bf ? DB.students.filter(s=>s.batch===bf) : DB.students;
+  const el = document.getElementById('att-summary');
+  if(!students.length){ el.innerHTML='<div class="empty">No students found.</div>'; return; }
+  const rows = students.map(s=>{
+    let P=0,A=0,L=0;
+    Object.entries(DB.attendance).forEach(([key,rec])=>{
+      const[kb,kd]=key.split('||');
+      if(kb!==s.batch) return;
+      if(bf&&kb!==bf) return;
+      if(mf&&!kd.includes(mf)) return;
+      const st=rec[s.name];
+      if(st==='P') P++; else if(st==='A') A++; else if(st==='L') L++;
+    });
+    const total=P+A+L, pct=total?Math.round((P+L)*100/total):0;
+    return {name:s.name,batch:s.batch,P,A,L,pct};
+  });
+  el.innerHTML = `<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:8px;padding:8px 10px;font-size:12px;color:#666;font-weight:500;border-bottom:1px solid #eee">
+    <div>Student</div><div>Present</div><div>Absent</div><div>Late</div><div>Attendance%</div>
+  </div>`+rows.map(r=>`<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:8px;padding:9px 10px;border-bottom:1px solid #f5f5f5;align-items:center;font-size:13px">
+    <div>${r.name}<br><span style="font-size:11px;color:#999">${r.batch}</span></div>
+    <div><span class="badge" style="background:#EAF3DE;color:#3B6D11">${r.P}</span></div>
+    <div><span class="badge" style="background:#FCEBEB;color:#A32D2D">${r.A}</span></div>
+    <div><span class="badge" style="background:#FAEEDA;color:#854F0B">${r.L}</span></div>
+    <div><div style="font-size:12px">${r.pct}%</div><div class="prog"><div class="prog-fill" style="width:${r.pct}%"></div></div></div>
+  </div>`).join('');
+}
+
+function renderAttHistory(){
+  const tbody = document.getElementById('att-hist-body');
+  const keys = Object.keys(DB.attendance).sort().reverse();
+  if(!keys.length){ tbody.innerHTML=`<tr><td colspan="6"><div class="empty">No records yet.</div></td></tr>`; return; }
+  tbody.innerHTML = keys.map(key=>{
+    const[batch,date]=key.split('||');
+    const rec=DB.attendance[key];
+    const P=Object.values(rec).filter(v=>v==='P').length;
+    const A=Object.values(rec).filter(v=>v==='A').length;
+    const L=Object.values(rec).filter(v=>v==='L').length;
+    const c=color(batch);
+    return `<tr>
+      <td>${date}</td>
+      <td><span class="badge" style="background:${c.bg};color:${c.tc}">${batch}</span></td>
+      <td><span class="badge" style="background:#EAF3DE;color:#3B6D11">${P}</span></td>
+      <td><span class="badge" style="background:#FCEBEB;color:#A32D2D">${A}</span></td>
+      <td><span class="badge" style="background:#FAEEDA;color:#854F0B">${L}</span></td>
+      <td><button class="btn btn-sm btn-danger" data-action="del-att" data-key="${key}">Delete</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Share ─────────────────────────────────────────────
+document.getElementById('btn-copy-backup').addEventListener('click', ()=>{
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(DB))));
+  navigator.clipboard.writeText(code).then(()=>alert('Backup code copied!')).catch(()=>{
+    const t=document.createElement('textarea');t.value=code;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);alert('Copied!');
+  });
+});
+document.getElementById('btn-import').addEventListener('click', ()=>{
+  const code = prompt('Paste backup code:');
+  if(!code) return;
+  try{ DB=JSON.parse(decodeURIComponent(escape(atob(code.trim())))); saveDB(); alert('Imported successfully!'); renderDashboard(); }
+  catch(e){ alert('Invalid code. Please check and try again.'); }
+});
+document.getElementById('btn-export-students').addEventListener('click', ()=>{
+  if(!DB.students.length){ alert('No students to export.'); return; }
+  dlCSV([['Name','Language','Batch','Teacher','Contact','Date','Fee'],...DB.students.map(s=>[s.name,s.lang,s.batch,s.teacher,s.contact,s.date,s.fee])],'students.csv');
+});
+document.getElementById('btn-export-att').addEventListener('click', exportAttCSV);
+
+function exportAttCSV(){
+  const keys=Object.keys(DB.attendance).sort();
+  if(!keys.length){ alert('No attendance records.'); return; }
+  const rows=[['Date','Batch','Student','Status']];
+  keys.forEach(key=>{ const[b,d]=key.split('||'); Object.entries(DB.attendance[key]).forEach(([n,st])=>rows.push([d,b,n,st])); });
+  dlCSV(rows,'attendance.csv');
+}
+function dlCSV(rows,name){ const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.map(c=>`"${c||''}"`).join(',')).join('\n'));a.download=name;a.click(); }
+
+function renderShare(){
+  const code=btoa(unescape(encodeURIComponent(JSON.stringify(DB))));
+  document.getElementById('share-code').value=code.substring(0,80)+'...';
+  // timetable preview
+  const sorted=[...DB.slots].sort((a,b)=>(DAY_IDX[a.day]-DAY_IDX[b.day])||TIMES.indexOf(a.time)-TIMES.indexOf(b.time));
+  document.getElementById('print-tt').innerHTML=!sorted.length?'<div class="empty">No slots.</div>':`<table><thead><tr><th>Day</th><th>Time</th><th>Subject</th><th>Batch</th><th>Teacher</th><th>Room</th></tr></thead><tbody>${sorted.map(s=>`<tr><td>${s.day}</td><td>${s.time}</td><td>${s.subject||'-'}</td><td>${s.batch||'-'}</td><td>${s.teacher||'-'}</td><td>${s.room||'-'}</td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('print-st').innerHTML=!DB.students.length?'<div class="empty">No students.</div>':`<table><thead><tr><th>#</th><th>Name</th><th>Language</th><th>Batch</th><th>Teacher</th><th>Contact</th><th>Fee</th></tr></thead><tbody>${DB.students.map((s,i)=>`<tr><td>${i+1}</td><td>${s.name}</td><td>${s.lang||'-'}</td><td>${s.batch||'-'}</td><td>${s.teacher||'-'}</td><td>${s.contact||'-'}</td><td>${s.fee||'-'}</td></tr>`).join('')}</tbody></table>`;
+  const attKeys=Object.keys(DB.attendance).sort().reverse().slice(0,30);
+  document.getElementById('print-att').innerHTML=!attKeys.length?'<div class="empty">No records.</div>':`<table><thead><tr><th>Date</th><th>Batch</th><th>Present</th><th>Absent</th><th>Late</th></tr></thead><tbody>${attKeys.map(key=>{ const[b,d]=key.split('||');const r=DB.attendance[key];const P=Object.values(r).filter(v=>v==='P').length,A=Object.values(r).filter(v=>v==='A').length,L=Object.values(r).filter(v=>v==='L').length;return`<tr><td>${d}</td><td>${b}</td><td>${P}</td><td>${A}</td><td>${L}</td></tr>`; }).join('')}</tbody></table>`;
+}
+
+// ── Global Event Delegation ───────────────────────────
+document.addEventListener('click', function(e){
+  // Attendance P/A/L buttons
+  const attBtn = e.target.closest('[data-att-status]');
+  if(attBtn){
+    const{attName,attStatus,attBatch,attDate}=attBtn.dataset;
+    const key=attKey(attBatch,attDate);
+    if(!DB.attendance[key]) DB.attendance[key]={};
+    DB.attendance[key][attName]=attStatus;
+    const row=attBtn.closest('.att-row');
+    row.querySelectorAll('.att-btn').forEach(b=>{
+      b.className='att-btn'+(b.dataset.attStatus===attStatus?' sel-'+attStatus:'');
+    });
+    return;
+  }
+
+  // Action buttons
+  const btn = e.target.closest('[data-action]');
+  if(!btn) return;
+  const {action}=btn.dataset;
+
+  if(action==='del-student'){
+    const i=parseInt(btn.dataset.idx);
+    if(confirm('Delete this student?')){ DB.students.splice(i,1); saveDB(); renderStudents(); }
+  }
+  else if(action==='edit-student'){
+    openStudentModal(parseInt(btn.dataset.idx));
+  }
+  else if(action==='del-batch'){
+    const i=parseInt(btn.dataset.idx);
+    if(confirm('Delete this batch?')){ DB.batches.splice(i,1); saveDB(); renderBatches(); }
+  }
+  else if(action==='del-slot'){
+    const{day,time}=btn.dataset;
+    if(confirm('Delete this slot?')){ DB.slots=DB.slots.filter(s=>!(s.day===day&&s.time===time)); saveDB(); renderTimetable(); }
+  }
+  else if(action==='edit-slot'){
+    openSlotModal(btn.dataset.day, btn.dataset.time);
+  }
+  else if(action==='del-att'){
+    const key=btn.dataset.key;
+    if(confirm('Delete this attendance record?')){ delete DB.attendance[key]; saveDB(); renderAttHistory(); renderAttSummary(); }
+  }
+});
+
+// ── Init ──────────────────────────────────────────────
+renderDashboard();
+</script>
+</body>
+</html>
